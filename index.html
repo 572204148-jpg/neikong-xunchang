@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="奥莱内控检查">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>杉杉奥莱内控巡场工作台</title>
+<style>
+:root{--pri:#2563eb;--pri-dark:#1d4ed8;--danger:#ef4444;--bg:#f8f9fa;--card:#fff;--text:#1f2937;--sub:#6b7280;--border:#e5e7eb;--ok:#16a34a;--warn:#f59e0b;--radius:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-tap-highlight-color:transparent;padding-bottom:64px;line-height:1.5}
+header{background:linear-gradient(135deg,var(--pri),#3b82f6);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px rgba(37,99,235,.25)}
+header h1{font-size:18px;font-weight:600;letter-spacing:.3px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .store-badge{background:rgba(255,255,255,.18);color:#fff;padding:4px 10px;border-radius:12px;font-size:11px;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.15);cursor:pointer;flex-shrink:0;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .btn-install{background:rgba(255,255,255,.25);color:#fff;border:1px solid rgba(255,255,255,.3);padding:4px 10px;border-radius:12px;font-size:11px;cursor:pointer;flex-shrink:0}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);display:flex;border-top:1px solid var(--border);z-index:99;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(10px)}
+.nav-btn{flex:1;text-align:center;padding:8px 4px 6px;color:var(--sub);background:none;border:none;cursor:pointer;font-size:10px;transition:all .2s;position:relative}
+.nav-btn.active{color:var(--pri)}
+.nav-btn.active::after{content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:20px;height:3px;background:var(--pri);border-radius:2px}
+.nav-btn .nav-ico{display:block;font-size:22px;margin-bottom:1px}
+.page{display:none;padding:12px 16px 24px}
+.page.active{display:block}
+.record-card,.rec-card{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04);border:1px solid var(--border);position:relative;transition:all .15s}
+.record-card:active{transform:scale(.995)}
+.record-card .type-tag,.rec-card .type-tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;margin-bottom:6px}
+.type-特卖{background:#eff6ff;color:#1d4ed8}
+.type-场地租赁{background:#fef2f2;color:#dc2626}
+.type-多经点位{background:#f0fdf4;color:#16a34a}
+.type-资源置换{background:#fffbeb;color:#d97706}
+.type-临时展卖{background:#faf5ff;color:#7c3aed}
+.type-DP点{background:#ecfeff;color:#0891b2}
+.record-card .brand,.rec-card .rec-title{font-size:16px;font-weight:600;margin-bottom:4px;color:#111827}
+.record-card .meta,.rec-card .rec-meta{font-size:12px;color:var(--sub);line-height:1.7}
+.record-card .issues{font-size:12px;margin-top:8px}
+.issue-tag{display:inline-block;background:#fef2f2;color:#dc2626;font-size:11px;padding:2px 8px;border-radius:10px;margin:2px 3px 2px 0;font-weight:500}
+.status-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;color:#fff;vertical-align:middle;margin-left:4px;letter-spacing:.3px}
+.record-card .photo-thumbs,.rec-card .rec-photos{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.record-card .photo-thumbs img,.rec-card .rec-photos img{width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+.card-actions{position:absolute;top:10px;right:12px;display:flex;gap:4px}
+.card-actions button{background:none;border:none;font-size:18px;padding:4px;cursor:pointer;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:#6b7280}
+.fab{position:fixed;bottom:78px;right:18px;width:54px;height:54px;border-radius:50%;background:var(--pri);color:#fff;border:none;font-size:28px;box-shadow:0 4px 14px rgba(37,99,235,.35);cursor:pointer;z-index:98;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fab:active{transform:scale(.92)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:#374151;margin-bottom:5px;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;background:var(--card);color:var(--text);-webkit-appearance:none;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.form-group textarea{min-height:80px;resize:vertical}
+.form-group select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 5l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
+.row-2{display:flex;gap:10px}.row-2>*{flex:1}
+.photo-zone{border:2px dashed #d1d5db;border-radius:14px;padding:24px 20px;text-align:center;cursor:pointer;color:#6b7280;transition:all .2s;background:#f9fafb;font-size:14px}
+.photo-zone:active{background:#eff6ff;border-color:var(--pri);color:var(--pri)}
+.photo-previews{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.photo-previews .preview-item{position:relative;width:74px;height:74px}
+.photo-previews img{width:74px;height:74px;object-fit:cover;border-radius:12px;border:1px solid var(--border)}
+.photo-previews .del-photo{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--danger);color:#fff;border:none;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.btn-row{display:flex;gap:12px;margin-top:18px}
+.btn-primary{flex:1;padding:12px;background:var(--pri);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary:active{background:var(--pri-dark);transform:translateY(1px)}
+.btn-secondary{flex:1;padding:12px;background:#f3f4f6;color:#374151;border:1px solid var(--border);border-radius:12px;font-size:15px;cursor:pointer;transition:all .15s}
+.btn-danger{flex:1;padding:12px;background:var(--danger);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-add{display:block;width:100%;padding:13px;background:var(--card);color:var(--pri);border:2px dashed #93c5fd;border-radius:14px;font-size:14px;font-weight:600;cursor:pointer;margin:10px 0;text-align:center;transition:all .15s}
+.btn-add:active{background:#eff6ff;border-color:var(--pri)}
+.btn-import{display:block;width:100%;padding:11px;background:var(--card);color:#4b5563;border:1px dashed #d1d5db;border-radius:14px;font-size:13px;cursor:pointer;margin:6px 0;text-align:center;transition:all .15s}
+.btn-import:active{background:#f3f4f6}
+.empty-state,.empty{text-align:center;padding:60px 24px;color:var(--sub)}
+.empty-state .icon,.empty .ico{font-size:52px;margin-bottom:14px}
+.date-header{font-size:13px;font-weight:700;color:var(--pri);padding:10px 2px 6px;margin-top:8px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;-webkit-user-select:none;user-select:none}
+.date-header .arrow{transition:transform .25s;font-size:11px;color:#9ca3af}
+.date-header.collapsed .arrow{transform:rotate(-90deg)}
+.date-group.collapsed .record-card,.date-group.collapsed .rec-card{display:none}
+.date-header .count{font-size:12px;font-weight:500;color:var(--sub);margin-left:6px;background:#f3f4f6;padding:1px 7px;border-radius:10px}
+.search-wrap{padding:10px 16px;background:var(--card);border-bottom:1px solid var(--border)}
+.search-wrap input{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:#f9fafb;-webkit-appearance:none;transition:all .15s}
+.search-wrap input:focus{outline:none;border-color:var(--pri);background:#fff}
+.collapse-bar{display:flex;gap:10px;padding:6px 16px;background:var(--card)}
+.collapse-bar button{background:none;border:none;color:var(--pri);font-size:12px;cursor:pointer;padding:4px 0;font-weight:500}
+.stats-bar{display:flex;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto;white-space:nowrap}
+.stat-item{text-align:center;min-width:54px;padding:4px 0}
+.stat-num{font-size:20px;font-weight:800;color:var(--pri);line-height:1.2}
+.stat-label{font-size:10px;color:var(--sub);margin-top:2px}
+.stat-clickable{cursor:pointer;transition:all .15s;border-radius:8px;margin:0 -2px;padding:4px 2px}
+.stat-clickable:active{background:#e5e7eb}
+.stat-clickable.active{background:#dbeafe}
+.toggle-row{display:inline-flex;gap:6px}
+.toggle-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.toggle-item:last-child{border-bottom:none}
+.toggle-item label{font-size:13px;color:#4b5563;margin:0;font-weight:500}
+.toggle-btn{flex:0 0 auto;padding:4px 16px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:#6b7280;font-size:13px;cursor:pointer;text-align:center;min-width:48px;transition:all .15s;font-weight:500}
+.toggle-btn.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.gen-name{background:#eff6ff;border-radius:10px;padding:10px 14px;font-size:13px;color:var(--pri);word-break:break-all;margin-top:6px;line-height:1.6;border:1px dashed #bfdbfe}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 22px;border-radius:22px;font-size:14px;z-index:999;animation:ttIn 2s forwards;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+@keyframes ttIn{0%,100%{opacity:0}15%,85%{opacity:1}}
+.modal-mask{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-mask.modal-open{display:flex}
+.modal-sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 -4px 24px rgba(0,0,0,.15)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-head span{font-size:16px;font-weight:700;color:#111827}
+.modal-head .x-btn{background:none;border:none;font-size:22px;color:#9ca3af;cursor:pointer;padding:4px;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.modal-body{flex:1;overflow-y:auto;padding:16px 20px}
+.modal-foot{display:flex;gap:12px;padding:12px 20px 20px;border-top:1px solid var(--border);position:sticky;bottom:0;background:#fff}
+.card-block{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04);border:1px solid var(--border)}
+.card-block h3{font-size:13px;color:var(--sub);margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.row-line{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);font-size:14px;color:#374151}
+.row-line:last-child{border-bottom:none}
+.row-line .val{color:var(--pri);font-size:14px;font-weight:500}
+.exp-btn{display:block;width:100%;padding:12px 14px;margin:5px 0;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:14px;cursor:pointer;text-align:left;color:#374151;transition:all .15s}
+.exp-btn:active{background:#f9fafb}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 14px;border:1px solid var(--border);border-radius:18px;font-size:13px;cursor:pointer;transition:all .15s;background:#fff;color:#4b5563}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.guide-step{padding:8px 0;font-size:13px;color:var(--sub);line-height:1.7}
+#toastBox{position:fixed;bottom:100px;left:0;right:0;display:flex;flex-direction:column;align-items:center;z-index:999;pointer-events:none}
+.rec-checkbox{position:absolute;top:12px;left:12px;width:20px;height:20px;accent-color:var(--pri);cursor:pointer;z-index:2}
+.record-card.has-checkbox,.rec-card.has-checkbox{padding-left:42px}
+.record-card.selected,.rec-card.selected{background:#eff6ff;box-shadow:0 0 0 2px var(--pri);border-color:#93c5fd}
+.batch-bar{position:fixed;bottom:70px;left:0;right:0;background:rgba(255,255,255,.98);border-top:1px solid var(--border);padding:10px 16px;display:none;align-items:center;justify-content:space-between;z-index:97;box-shadow:0 -2px 12px rgba(0,0,0,.06)}
+.batch-bar.active{display:flex}
+.batch-bar .batch-info{font-size:14px;color:#374151;font-weight:500}
+.batch-bar .batch-actions{display:flex;gap:8px}
+.batch-bar button{padding:8px 16px;border-radius:10px;border:none;font-size:13px;cursor:pointer;font-weight:500}
+.batch-bar .btn-select{background:#f3f4f6;color:#374151;border:1px solid var(--border)}
+.batch-bar .btn-del{background:var(--danger);color:#fff}
+.pm-grid{display:flex;flex-direction:column;gap:12px}
+.pm-card{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.pm-name{padding:10px 14px;font-size:13px;color:var(--sub);background:#f9fafb;border-bottom:1px solid var(--border)}
+.pm-actions{display:flex;gap:8px;padding:8px 14px}
+.pm-actions button{flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;background:#fff}
+</style>
+</head>
+<body>
+<header>
+<span class="store-badge" id="storeBadge" onclick="showStorePicker()">成都</span>
+<h1>杉杉奥莱内控巡场工作台</h1>
+<button class="btn-install" id="btnInstall" hidden onclick="installApp()">安装</button>
+</header>
+
+<main id="main">
+<!-- 多经巡场 -->
+<section class="page active" id="page-duojing">
+<div class="stats-bar" id="duojingStats"></div>
+<div class="search-wrap"><input type="text" id="duojingSearch" placeholder="🔍 搜索品牌、位置、类型..." oninput="applyDuojingFilter()"></div>
+<div class="collapse-bar">
+<button onclick="collapseAllDuojing()">📁 全部折叠</button>
+<button onclick="expandAllDuojing()">📂 全部展开</button>
+</div>
+<button class="btn-add" onclick="showDuojingAddMenu()">+ 添加点位</button>
+<button class="btn-import" onclick="importTemplateExcel()">📁 导入巡场模板(Excel)</button>
+<button class="btn-import" onclick="showPointMapModal()">📍 点位图参考</button>
+<div id="duojingList"></div>
+</section>
+
+<!-- 活动验收 -->
+<section class="page" id="page-activity">
+<div class="stats-bar" id="activityStats"></div>
+<div class="search-wrap"><input type="text" id="activitySearch" placeholder="🔍 搜索活动名称" oninput="applyActivityFilter()"></div>
+<button class="btn-add" onclick="openActivityForm()">+ 新增活动验收</button>
+<div id="activityList"></div>
+</section>
+
+<!-- 我的 -->
+<section class="page" id="page-mine"><div id="mineContent"></div></section>
+</main>
+
+<nav class="bottom-nav">
+<button class="nav-btn active" data-tab="duojing" onclick="switchTab('duojing')"><span class="nav-ico">📋</span>多经巡场</button>
+<button class="nav-btn" data-tab="activity" onclick="switchTab('activity')"><span class="nav-ico">🎪</span>活动验收</button>
+<button class="nav-btn" data-tab="mine" onclick="switchTab('mine')"><span class="nav-ico">👤</span>我的</button>
+</nav>
+
+<button class="fab" id="fab" onclick="handleFabClick()">＋</button>
+<div class="modal-mask" id="formModal">
+<div class="modal-sheet">
+<div class="modal-head"><span id="formTitle">新增</span><button class="x-btn" id="formClose">✕</button></div>
+<div class="modal-body" id="formBody"></div>
+<div class="modal-foot">
+<button class="btn-secondary" id="formCancel">取消</button>
+<button class="btn-primary" id="formSave">保存</button>
+</div>
+</div>
+</div>
+
+<!-- Point Map Modal -->
+<div class="modal-mask" id="pmModal"><div class="modal-sheet" style="max-height:90vh">
+<div class="modal-head"><span>点位图参考</span><button class="x-btn" id="pmClose">✕</button></div>
+<div class="modal-body" id="pmBody"><div style="text-align:center;color:var(--sub);padding:30px">暂无点位图，点击下方上传PDF</div></div>
+<div class="modal-foot">
+<button class="btn-primary" id="pmUploadBtn">📤 上传PDF</button>
+<button class="btn-secondary" id="pmDone">确定</button>
+</div>
+</div></div>
+
+<div id="toastBox"></div>
+<div class="batch-bar" id="batchBar">
+<span class="batch-info" id="batchInfo">已选 0 条</span>
+<div class="batch-actions">
+<button class="btn-select" onclick="batchSelectAll()">全选</button>
+<button class="btn-del" onclick="batchDelete()">删除</button>
+<button class="btn-select" onclick="batchCancel()">取消</button>
+</div>
+</div>
+<input type="file" id="camInput" accept="image/*" capture="environment" multiple hidden>
+<input type="file" id="albumInput" accept="image/*" multiple hidden>
+
+<script>
+// Load CDN libs on-demand when export is needed
+var _xlsxLoaded=false,_jszipLoaded=false;
+function loadScript(url){return new Promise(function(r,e){var s=document.createElement('script');s.src=url;s.onload=r;s.onerror=e;document.head.appendChild(s)})}
+async function ensureXLSX(){if(typeof XLSX!=='undefined')return;if(_xlsxLoaded)return;_xlsxLoaded=true;await loadScript('https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js')}
+async function ensureJSZip(){if(typeof JSZip!=='undefined')return;if(_jszipLoaded)return;_jszipLoaded=true;await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}
+
+// ============= CONFIG =============
+const PATROL_STATUSES=['正常','异常','待跟进','已整改'];
+const ACTIVITY_STATUSES=['通过','不通过','部分通过','待复核'];
+const STATUS_COLORS={'正常':'#16a34a','异常':'#ef4444','待跟进':'#f59e0b','已整改':'#2563eb','通过':'#16a34a','不通过':'#ef4444','部分通过':'#f59e0b','待复核':'#7c3aed'};
+const PATROL_TYPES=['特卖','临时展卖','场地租赁','资源置换','多经点位','DP点','其他'];
+const CHECK_ITEMS=[{key:'hasApproval',label:'是否有审批'},{key:'approvalReasonable',label:'审批或流程是否合理'},{key:'matchApproval',label:'实际经营是否与审批相符'},{key:'fireSafe',label:'是否影响消防'},{key:'imageBad',label:'是否形象差'},{key:'imageInconsistent',label:'是否与审批形象不一致'},{key:'multiSale',label:'是否同一品牌做多个特卖'}];
+const ACTIVITY_CHECK=['物料到位','现场布置','达人投放','客流达标','销售达成','费用执行'];
+const DEFAULT_CITIES=['成都','晋中','郑州一店','宁波','沈阳','哈尔滨','徐州','太原','南昌','天津','大连','二七','新疆','南宁','深圳','武汉','兰州','长沙','合肥','贵阳','衡阳','赣州'];
+const DEFAULT_STORES=DEFAULT_CITIES.map(c=>c+'门店');
+
+// ============= INDEXEDDB =============
+let _db;
+function openDB(){return new Promise((r,e)=>{const req=indexedDB.open('AolaiInspectDB',3);req.onupgradeneeded=ev=>{const d=ev.target.result;if(!d.objectStoreNames.contains('records')){const s=d.createObjectStore('records',{keyPath:'id'});s.createIndex('module','module');s.createIndex('store','store')}if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:'id'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv',{keyPath:'k'});if(!d.objectStoreNames.contains('pointMaps'))d.createObjectStore('pointMaps',{keyPath:'id'})};req.onsuccess=()=>{_db=req.result;r()};req.onerror=()=>e(req.error)})}
+function dbTx(s,m){return _db.transaction(s,m).objectStore(s)}
+function dbP(req){return new Promise((r,e)=>{req.onsuccess=()=>r(req.result);req.onerror=()=>e(req.error)})}
+const DB={
+  put(s,v){return dbP(dbTx(s,'readwrite').put(v))},
+  get(s,k){return dbP(dbTx(s,'readonly').get(k))},
+  getAll(s){return dbP(dbTx(s,'readonly').getAll())},
+  del(s,k){return dbP(dbTx(s,'readwrite').delete(k))},
+  async kvGet(k,d){const r=await DB.get('kv',k);return r?r.v:d},
+  kvSet(k,v){return DB.put('kv',{k,v})},
+  addRecord(r){return DB.put('records',r)},
+  allRecords(){return DB.getAll('records')},
+  async deleteRecord(id){const rec=await DB.get('records',id);if(rec&&rec.photos)for(const pid of rec.photos)await DB.del('photos',pid);return DB.del('records',id)},
+  addPhoto(p){return DB.put('photos',p)},
+  getPhoto(id){return DB.get('photos',id)},
+  async getPhotos(ids){if(!ids||!ids.length)return[];return(await Promise.all(ids.map(id=>DB.getPhoto(id)))).filter(Boolean)},
+  async getPointMaps(){return DB.getAll('pointMaps')},
+  addPointMap(pm){return DB.put('pointMaps',pm)},
+  async delPointMap(id){return DB.del('pointMaps',id)}
+};
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+
+// ============= SETTINGS =============
+let cityList=DEFAULT_CITIES.slice();
+let settings={stores:DEFAULT_CITIES.map(c=>c+'门店'),currentStore:'成都门店',inspector:''};
+async function loadSettings(){
+  // Migrate legacy '成都杉杉奥莱' -> '成都门店'
+  let cur=await DB.kvGet('currentStore','成都门店');
+  if(cur==='成都杉杉奥莱'||cur==='成都'){cur='成都门店';await DB.kvSet('currentStore',cur)}
+  const rawCities=await DB.kvGet('cities',null);
+  if(rawCities&&rawCities.length)cityList=rawCities;
+  let stores=await DB.kvGet('stores',null);
+  if(stores&&stores.length)settings.stores=stores;
+  settings.currentStore=cur;
+  settings.inspector=await DB.kvGet('inspector','');
+  updateBadge();
+}
+async function saveSettings(){
+  await DB.kvSet('stores',settings.stores);
+  await DB.kvSet('cities',cityList);
+  await DB.kvSet('currentStore',settings.currentStore);
+  await DB.kvSet('inspector',settings.inspector);
+  updateBadge();
+}
+function updateBadge(){document.getElementById('storeBadge').textContent=settings.currentStore||'选择门店'}
+function showStorePicker(){
+  // Sheet UI: list of cities, click to set as 城市+门店
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:flex-end;justify-content:center';
+  overlay.onclick=e=>{if(e.target===overlay)overlay.remove()};
+  const listHtml=cityList.map((c,i)=>'<div class="sp-item" data-idx="'+i+'"><span class="sp-num">'+(i+1)+'</span><span class="sp-name">'+c+'门店</span>'+(settings.currentStore===c+'门店'?'<span class="sp-cur">当前</span>':'')+'</div>').join('');
+  overlay.innerHTML='<div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-height:80vh;display:flex;flex-direction:column">'+
+    '<div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center">'+
+    '<span style="font-size:16px;font-weight:700">选择门店</span>'+
+    '<button id="sp-add" style="background:none;border:1px solid #2563eb;color:#2563eb;padding:4px 12px;border-radius:14px;font-size:13px;cursor:pointer">+ 新增城市</button>'+
+    '</div>'+
+    '<div style="overflow-y:auto;padding:8px 0;flex:1">'+listHtml+
+    '<div id="sp-empty" style="display:none;text-align:center;padding:20px;color:#9ca3af">无门店</div>'+
+    '</div>'+
+    '<div style="padding:12px 20px 20px;border-top:1px solid #e5e7eb">'+
+    '<button id="sp-cancel" style="width:100%;padding:12px;background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;border-radius:12px;font-size:15px;cursor:pointer">取消</button>'+
+    '</div></div>';
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll('.sp-item').forEach(el=>{
+    el.style.cssText='display:flex;align-items:center;padding:12px 20px;cursor:pointer;font-size:15px;border-bottom:1px solid #f3f4f6';
+    el.onclick=()=>{settings.currentStore=el.querySelector('.sp-name').textContent;saveSettings().then(()=>{overlay.remove();renderDuojing();renderActivity();renderMine()})};
+  });
+  overlay.querySelector('#sp-add').onclick=()=>{const v=prompt('输入新城市名称：');if(!v||!v.trim())return;const t=v.trim();if(cityList.indexOf(t)<0)cityList.push(t);settings.currentStore=t+'门店';saveSettings().then(()=>{overlay.remove();renderDuojing();renderActivity();renderMine()})};
+  overlay.querySelector('#sp-cancel').onclick=()=>overlay.remove();
+}
+
+// ============= UTILS =============
+function fmtDate(d){if(!d)return'';const dt=new Date(d);const p=n=>String(n).padStart(2,'0');return dt.getFullYear()+'/'+p(dt.getMonth()+1)+'/'+p(dt.getDate())}
+function fmtDateCN(d){if(!d)return'';const dt=new Date(d);if(isNaN(dt))return'';const p=n=>String(n).padStart(2,'0');return dt.getFullYear()+'年'+p(dt.getMonth()+1)+'月'+p(dt.getDate())+'日'}
+function dateISO(d){if(!d)return'';const dt=new Date(d);if(isNaN(dt))return'';const p=n=>String(n).padStart(2,'0');return dt.getFullYear()+'-'+p(dt.getMonth()+1)+'-'+p(dt.getDate())}
+function genPhotoName(rec){
+  const d=rec.data&&rec.data.patrolDate?fmtDateCN(rec.data.patrolDate):(rec.patrolDate?fmtDateCN(rec.patrolDate):'');
+  const b=(rec.data&&rec.data.brand)||rec.brand||'未填';
+  const l=(rec.data&&rec.data.location)||rec.location||'';
+  const a=(rec.data&&rec.data.area)||rec.area||'';
+  const sd=(rec.data&&rec.data.startDate)||rec.startDate||'';const ed=(rec.data&&rec.data.endDate)||rec.endDate||'';
+  let de='';if(sd&&ed)de=fmtDateCN(sd)+'~'+fmtDateCN(ed);else if(sd)de=fmtDateCN(sd)+'~';else if(ed)de='~'+fmtDateCN(ed);
+  return [d,b,l,a?a+'㎡':'',de].filter(Boolean).join('-');
+}
+function toast(msg){
+  const el=document.createElement('div');el.className='toast';el.textContent=msg;
+  document.getElementById('toastBox').appendChild(el);setTimeout(()=>el.remove(),2200);
+}
+const $=s=>document.querySelector(s);const $$=s=>Array.from(document.querySelectorAll(s));
+function esc(s){return(String(s||'')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function safeName(s){return(String(s||'')).replace(/[\\/:*?"<>|]/g,'_').replace(/\s+/g,'_').slice(0,40)||'未命名'}
+function parseExcelDate(v){
+  if(v==null||v==='')return'';if(v instanceof Date&&!isNaN(v))return dateISO(v);
+  const s=String(v).trim();if(/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s))return s.replace(/\//g,'-');
+  const n=Number(s);if(!isNaN(n)&&n>30000&&n<70000){const ep=new Date(Date.UTC(1899,11,30));const d=new Date(ep.getTime()+Math.floor(n)*86400000);if(!isNaN(d))return dateISO(d)}
+  const d2=new Date(s);return !isNaN(d2)?dateISO(d2):s;
+}
+function blobToB64(blob){return new Promise(r=>{const reader=new FileReader();reader.onload=()=>{const s=reader.result;r(s.substring(s.indexOf(',')+1))};reader.readAsDataURL(blob)})}
+
+// ============= STATE =============
+let currentTab='duojing',collapsedDates=new Set(),duojingSearchQ='',activitySearchQ='';
+let draftPhotos=[],editingRecId=null,formModule=null,batchSelection=new Set(),currentDuojingRecords=[];
+let deferredPrompt;
+
+// ============= NAVIGATION =============
+function switchTab(tab){
+  console.log('switchTab called:',tab);
+  currentTab=tab;
+  $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  var pg=document.getElementById('page-'+tab);
+  if(pg)pg.classList.add('active');
+  var fab=document.getElementById('fab');
+  if(fab)fab.style.display=(tab==='mine')?'none':'flex';
+  if(tab==='duojing')renderDuojing();
+  if(tab==='activity')renderActivity();
+  if(tab==='mine')renderMine();
+}
+function handleFabClick(){
+  if(currentTab==='duojing')showDuojingAddMenu();
+  else if(currentTab==='activity')openActivityForm();
+}
+// Event binding in DOMContentLoaded
+document.addEventListener('DOMContentLoaded',function(){
+  $$('.nav-btn').forEach(b=>{
+    b.addEventListener('click',function(){switchTab(this.dataset.tab)});
+    b.addEventListener('touchend',function(e){e.preventDefault();switchTab(this.dataset.tab)});
+  });
+  // Delegation on bottom-nav
+  var bn=document.querySelector('.bottom-nav');
+  if(bn)bn.addEventListener('click',function(e){
+    var btn=e.target.closest('.nav-btn');
+    if(btn&&btn.dataset.tab)switchTab(btn.dataset.tab);
+  });
+  var fab=document.getElementById('fab');
+  if(fab)fab.addEventListener('click',function(){
+    if(currentTab==='duojing')showDuojingAddMenu();
+    else openActivityForm();
+  });
+});
+
+// ============= MODAL =============
+let _scrollY=0;
+function showModal(){const m=$('#formModal');_scrollY=window.scrollY;m.classList.add('modal-open')}
+function hideModal(){$('#formModal').classList.remove('modal-open');window.scrollTo(0,_scrollY);draftPhotos.forEach(p=>{if(p.url&&p.url.startsWith('blob:'))URL.revokeObjectURL(p.url)});draftPhotos=[]}
+$('#formClose').onclick=hideModal;$('#formCancel').onclick=hideModal;
+
+// ============= DUOJING PATROL =============
+async function getStoreRecords(module){
+  const all=(await DB.allRecords()).filter(r=>r.module===module);
+  // Show all records for current store + legacy records without store field
+  const cur=settings.currentStore;
+  return all.filter(r=>{
+    if(!r.store)return true;
+    if(r.store===cur)return true;
+    // Compatibility with old city-only or '成都杉杉奥莱' formats
+    const oldName=r.store.replace(/门店$/,'').replace(/杉杉奥莱$/,'');
+    const curName=cur.replace(/门店$/,'');
+    if(oldName===curName)return true;
+    return false;
+  });
+}
+let duojingStatusFilter=''; // '' = all, or one of PATROL_STATUSES
+async function renderDuojing(){
+  const all=await getStoreRecords('duojing');
+  const filtered=duojingStatusFilter?all.filter(r=>r.status===duojingStatusFilter):all;
+  const counts={};PATROL_STATUSES.forEach(s=>counts[s]=0);all.forEach(r=>{counts[r.status]=(counts[r.status]||0)+1});
+  $('#duojingStats').innerHTML=
+    '<div class="stat-item stat-clickable'+(duojingStatusFilter===''?' active':'')+'" onclick="filterByStatus(\'\')"><div class="stat-num">'+all.length+'</div><div class="stat-label">总计</div></div>'+
+    PATROL_STATUSES.map(s=>'<div class="stat-item stat-clickable'+(duojingStatusFilter===s?' active':'')+'" onclick="filterByStatus(\''+s+'\')"><div class="stat-num" style="color:'+STATUS_COLORS[s]+'">'+counts[s]+'</div><div class="stat-label">'+s+'</div></div>').join('')+
+    (duojingStatusFilter?'<div class="stat-item" onclick="filterByStatus(\'\')" style="cursor:pointer;color:var(--pri)"><div class="stat-num">×</div><div class="stat-label">清除</div></div>':'');
+  renderDuojingList(filtered);
+}
+function filterByStatus(s){duojingStatusFilter=s;renderDuojing();toast(s?'已筛选：'+s:'已显示全部')}
+function applyDuojingFilter(){duojingSearchQ=$('#duojingSearch').value.trim().toLowerCase();renderDuojing();}
+async function renderDuojingList(all){
+  all||(all=await getStoreRecords('duojing'));currentDuojingRecords=all;all.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  let recs=all;if(duojingSearchQ)recs=all.filter(r=>[r.data.brand,r.data.location,r.data.type,r.data.desc,r.data.flowNo].join(' ').toLowerCase().includes(duojingSearchQ));
+  const list=$('#duojingList');
+  if(!recs.length){list.innerHTML='<div class="empty-state"><div class="icon">📋</div><div>'+(duojingSearchQ?'没有匹配的记录':'还没有点位，点「导入巡场模板」或「+ 添加点位」开始')+'</div></div>';return}
+  const groups={};recs.forEach(r=>{const d=r.data.patrolDate?fmtDate(r.data.patrolDate):fmtDate(r.createdAt);if(!groups[d])groups[d]=[];groups[d].push(r)});
+  let html='';Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(d=>{
+    const isCollapsed=collapsedDates.has(d);
+    html+='<div class="date-header'+(isCollapsed?' collapsed':'')+'" onclick="toggleDuojingDate(\''+d.replace(/'/g,"\\'")+'\')"><span>📅 '+d+'<span class="count">('+groups[d].length+'条)</span></span><span class="arrow">▼</span></div><div class="date-group'+(isCollapsed?' collapsed':'')+'">';
+    groups[d].forEach(r=>{const d=r.data||{},issueTags=[];
+      if(d.fireSafe==='是')issueTags.push('消防');if(d.imageBad==='是')issueTags.push('形象差');if(d.imageInconsistent==='是')issueTags.push('形象不一致');if(d.multiSale==='是')issueTags.push('多特卖');if(d.hasApproval==='否')issueTags.push('无审批');
+      const tp=d.type||'特卖',typeCls='type-'+tp.replace(/\s/g,''),selected=batchSelection.has(r.id)?' selected':'';
+      html+='<div class="record-card has-checkbox'+selected+'" data-id="'+r.id+'"><input type="checkbox" class="rec-checkbox" data-sel="'+r.id+'"'+(batchSelection.has(r.id)?' checked':'')+' onclick="toggleSelect(\''+r.id+'\')"><div class="card-actions"><button title="编辑" onclick="editDuojingRecord(\''+r.id+'\')" style="color:var(--pri)">✏️</button><button title="删除" onclick="delRec(\''+r.id+'\')" style="color:var(--danger)">🗑️</button></div><span class="type-tag '+typeCls+'">'+tp+'</span><span class="status-badge" style="background:'+STATUS_COLORS[r.status]+'">'+r.status+'</span><div class="brand">'+(d.brand||'未填')+'</div><div class="meta">📍'+(d.location||'')+' | '+(d.area||'?')+'㎡</div><div class="meta">📆'+(d.startDate||'')+' ~ '+(d.endDate||'')+'</div>'+(issueTags.length?'<div class="issues">'+issueTags.map(t=>'<span class="issue-tag">⚠'+t+'</span>').join('')+'</div>':'')+(d.desc?'<div class="issues" style="color:var(--danger)">📝'+d.desc+'</div>':'')+(r.photos&&r.photos.length?'<div class="photo-thumbs" id="thumbs-'+r.id+'"></div>':'')+'</div>';
+    });
+    html+='</div>';
+  });
+  list.innerHTML=html;
+  // load thumbs
+  recs.filter(r=>r.photos&&r.photos.length).forEach(r=>{const box=$('#thumbs-'+r.id);if(!box)return;DB.getPhotos(r.photos.slice(0,6)).then(ps=>{ps.forEach(p=>{const url=p.b64?('data:image/jpeg;base64,'+p.b64):URL.createObjectURL(p.blob);const img=document.createElement('img');img.src=url;img.onclick=()=>{const ov=document.createElement('div');ov.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:999;display:flex;align-items:center;justify-content:center';ov.onclick=()=>ov.remove();ov.innerHTML='<img src="'+url+'" style="max-width:95%;max-height:95%;object-fit:contain">';document.body.appendChild(ov)};box.appendChild(img)})})});
+}
+
+async function showDuojingAddMenu(){
+  const menu=docSheet('添加点位',
+    '<button class="btn-primary" style="margin-bottom:10px;display:block;width:100%" id="m-add">📝 手动登记新点位</button>'+
+    '<button class="btn-secondary" style="display:block;width:100%" id="m-cancel">取消</button>');
+  $('#m-add').onclick=()=>{menu.remove();openDuojingForm()};$('#m-cancel').onclick=()=>menu.remove();
+}
+function docSheet(title,inner){
+  const d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-end;justify-content:center';
+  d.onclick=e=>{if(e.target===d)d.remove()};d.innerHTML='<div style="background:#fff;border-radius:20px 20px 0 0;width:100%;padding:20px 16px 30px"><div style="font-size:16px;font-weight:600;margin-bottom:16px;text-align:center">'+title+'</div>'+inner+'</div>';document.body.appendChild(d);return d;
+}
+
+function openDuojingForm(rec){
+  formModule='duojing';editingRecId=rec?rec.id:null;draftPhotos=[];$('#formTitle').textContent=rec?'编辑多经巡场':'新增多经巡场';
+  const d=rec?rec.data||{}:{};
+  const fv={patrolDate:d.patrolDate||dateISO(new Date()),type:d.type||'特卖',brand:d.brand||'',location:d.location||'',area:d.area||'',startDate:d.startDate||'',endDate:d.endDate||'',flowNo:d.flowNo||'',hasApproval:d.hasApproval||'',approvalReasonable:d.approvalReasonable||'',matchApproval:d.matchApproval||'',fireSafe:d.fireSafe||'',imageBad:d.imageBad||'',imageInconsistent:d.imageInconsistent||'',multiSale:d.multiSale||'',otherIssue:d.otherIssue||'',desc:d.desc||'',status:rec?rec.status:'正常'};
+  let html='<div class="form-group"><label>拍摄日期 *</label><input type="date" id="fv-patrolDate" value="'+fv.patrolDate+'"></div>'+toggleRowHTML('hasApproval','是否有审批',fv.hasApproval);
+  html+='<div class="form-group"><label>类型 *</label><select id="fv-type">'+PATROL_TYPES.map(t=>'<option value="'+t+'"'+(fv.type===t?' selected':'')+'>'+t+'</option>').join('')+'</select></div>';
+  html+='<div class="form-group"><label>品牌/事项 *</label><input type="text" id="fv-brand" value="'+esc(fv.brand)+'" placeholder="例如：ANTA(安踏)"></div>';
+  html+='<div class="row-2"><div class="form-group"><label>位置 *</label><input type="text" id="fv-location" value="'+esc(fv.location)+'"></div><div class="form-group"><label>面积（㎡）</label><input type="text" id="fv-area" value="'+esc(fv.area)+'"></div></div>';
+  html+='<div class="row-2"><div class="form-group"><label>开始日期</label><input type="date" id="fv-startDate" value="'+fv.startDate+'"></div><div class="form-group"><label>结束日期</label><input type="date" id="fv-endDate" value="'+fv.endDate+'"></div></div>';
+  html+='<div class="form-group"><label>流程编号</label><input type="text" id="fv-flowNo" value="'+esc(fv.flowNo)+'"></div>';
+  CHECK_ITEMS.slice(1).forEach(ci=>{html+=toggleRowHTML(ci.key,ci.label,fv[ci.key]||'')});
+  html+=toggleRowHTML('otherIssue','是否存在其他问题',fv.otherIssue);
+  html+='<div class="form-group"><label>问题描述</label><textarea id="fv-desc" placeholder="逐一描述问题">'+esc(fv.desc||'')+'</textarea></div>';
+  html+='<div class="form-group"><label>状态</label><select id="fv-status">'+PATROL_STATUSES.map(s=>'<option value="'+s+'"'+(fv.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div>';
+  html+='<div class="form-group"><label>巡检人</label><input type="text" id="fv-inspector" value="'+esc(settings.inspector||'')+'" placeholder="巡检人姓名"></div>';
+  html+='<div class="form-group"><label>照片命名</label><div class="gen-name" id="genName">'+genPhotoName({data:fv})+'</div></div>';
+  html+='<div class="form-group"><label>现场照片</label><div class="photo-zone" onclick="openPhotoMenu()">📷 点击拍照 / 相册选择</div><div class="photo-previews" id="photoPreviews"></div></div>';
+  $('#formBody').innerHTML=html;
+  if(rec&&rec.photos&&rec.photos.length){DB.getPhotos(rec.photos).then(ps=>{ps.forEach(p=>{const url=p.b64?('data:image/jpeg;base64,'+p.b64):URL.createObjectURL(p.blob);draftPhotos.push({id:p.id,blob:p.blob,url,b64:p.b64})});renderPhotoPreviews()})}
+  $('#formSave').onclick=saveDuojingForm;showModal();
+}
+function toggleRowHTML(key,label,val){return '<div class="toggle-item"><label>'+label+'</label><div class="toggle-row"><button type="button" class="toggle-btn'+(val==='是'?' active':'')+'" onclick="toggleVal(this,\''+key+'\',\'是\')">是</button><button type="button" class="toggle-btn'+(val==='否'?' active':'')+'" onclick="toggleVal(this,\''+key+'\',\'否\')">否</button><input type="hidden" id="fv-'+key+'" value="'+(val||'')+'"></div></div>'}
+function toggleVal(btn,key,val){btn.parentElement.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');$('#fv-'+key).value=val}
+async function saveDuojingForm(){
+  const vals={};['patrolDate','type','brand','location','area','startDate','endDate','flowNo','hasApproval','approvalReasonable','matchApproval','fireSafe','imageBad','imageInconsistent','multiSale','otherIssue','desc'].forEach(k=>{const el=$('#fv-'+k);vals[k]=el?el.value:''});
+  const status=$('#fv-status').value,inspector=$('#fv-inspector').value;
+  if(!vals.patrolDate){toast('请填写拍摄日期');return}if(!vals.brand){toast('请填写品牌/事项');return}if(!vals.location){toast('请填写位置');return}
+  if(inspector&&inspector!==settings.inspector){settings.inspector=inspector;saveSettings()}
+  for(const dp of draftPhotos){if(!dp.id){dp.id=uid();await DB.addPhoto({id:dp.id,blob:dp.blob,b64:dp.b64,type:'image/jpeg',name:'photo.jpg'})}}
+  const rec={id:editingRecId||uid(),module:'duojing',store:settings.currentStore,inspector:inspector||settings.inspector,status:status||'正常',data:vals,photos:draftPhotos.map(p=>p.id),createdAt:editingRecId?undefined:Date.now(),updatedAt:Date.now()};if(editingRecId)delete rec.createdAt;
+  await DB.addRecord(rec);hideModal();toast('已保存');renderDuojing();
+}
+async function editDuojingRecord(id){const rec=await DB.get('records',id);if(!rec)return;openDuojingForm(rec)}
+function toggleDuojingDate(d){if(collapsedDates.has(d))collapsedDates.delete(d);else collapsedDates.add(d);renderDuojing()}
+function collapseAllDuojing(){getStoreRecords('duojing').then(all=>{const dates=new Set(all.map(r=>r.data.patrolDate?fmtDate(r.data.patrolDate):fmtDate(r.createdAt)));dates.forEach(d=>collapsedDates.add(d));renderDuojing()})}
+function expandAllDuojing(){collapsedDates.clear();renderDuojing()}
+
+// ============= PHOTO =============
+function openPhotoMenu(){
+  const d=docSheet('选择照片来源','<button class="btn-primary" style="margin-bottom:10px;display:block;width:100%" id="pm-camera">📷 拍照</button><button class="btn-primary" style="margin-bottom:10px;display:block;width:100%;background:var(--ok)" id="pm-album">🖼️ 从相册选择</button><button class="btn-secondary" style="display:block;width:100%" id="pm-cancel">取消</button>');
+  $('#pm-camera').onclick=()=>{d.remove();$('#camInput').click()};$('#pm-album').onclick=()=>{d.remove();$('#albumInput').click()};$('#pm-cancel').onclick=()=>d.remove();
+}
+function getWatermarkDate(){const el=$('#fv-patrolDate');return el&&el.value?fmtDateCN(el.value):fmtDateCN(new Date())}
+function addWatermark(b64,cb){const img=new Image();img.onload=()=>{const w=img.width,h=img.height;const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);const dt=getWatermarkDate(),fs=Math.max(20,Math.floor(Math.min(w,h)*.045)),pad=Math.floor(fs*.6);ctx.font='bold '+fs+'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';const tw=ctx.measureText(dt).width,x=w-tw-pad,y=h-pad;ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-pad*.5,y-fs-pad*.3,tw+pad,fs+pad*.6);ctx.fillStyle='rgba(255,255,255,.92)';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(dt,x,y);cb(c.toDataURL('image/jpeg',.75))};img.src=b64}
+$('#camInput').addEventListener('change',e=>handlePhotos(e));$('#albumInput').addEventListener('change',e=>handlePhotos(e));
+function handlePhotos(e){const files=e.target.files;if(!files.length)return;const promises=Array.from(files).map(f=>{if(f.size>15*1024*1024){alert('图片不能超过15MB');return Promise.resolve(null)};return new Promise(r=>{const reader=new FileReader();reader.onload=ev=>{const img=new Image();img.onload=()=>{const maxW=1200;let w=img.width,h=img.height;if(w>maxW){h=Math.round(h*maxW/w);w=maxW}const c2=document.createElement('canvas');c2.width=w;c2.height=h;c2.getContext('2d').drawImage(img,0,0,w,h);addWatermark(c2.toDataURL('image/jpeg',.75),r)};img.src=ev.target.result};reader.readAsDataURL(f)})});Promise.all(promises).then(results=>{results.filter(Boolean).forEach(b64=>{draftPhotos.push({id:null,url:b64,b64:b64.substring(b64.indexOf(',')+1),blob:b64ToBlob(b64)})});renderPhotoPreviews()});e.target.value=''}
+function b64ToBlob(b64){const arr=b64.split(','),mime=arr[0].match(/:(.*?);/)[1],bstr=atob(arr[1]);let n=bstr.length;const u8=new Uint8Array(n);while(n--)u8[n]=bstr.charCodeAt(n);return new Blob([u8],{type:mime})}
+function renderPhotoPreviews(){const zone=$('#photoPreviews');if(!zone)return;zone.innerHTML=draftPhotos.map((p,i)=>'<div class="preview-item"><img src="'+p.url+'"><button class="del-photo" onclick="removePhoto('+i+')">×</button></div>').join('')}
+function removePhoto(i){if(draftPhotos[i].url&&draftPhotos[i].url.startsWith('blob:'))URL.revokeObjectURL(draftPhotos[i].url);draftPhotos.splice(i,1);renderPhotoPreviews()}
+
+// ============= POINT MAPS =============
+function showPointMapModal(){
+  const modal=$('#pmModal');modal.classList.add('modal-open');renderPointMaps();
+  $('#pmClose').onclick=()=>modal.classList.remove('modal-open');
+  $('#pmDone').onclick=()=>modal.classList.remove('modal-open');
+  $('#pmUploadBtn').onclick=uploadPointMapPDF;
+}
+async function renderPointMaps(){
+  const body=$('#pmBody');const all=await DB.getPointMaps();const maps=all.filter(m=>m.store===settings.currentStore);
+  if(!maps.length){body.innerHTML='<div style="text-align:center;color:var(--sub);padding:30px">当前门店暂无点位图<br><small style="color:#9ca3af">点击下方按钮上传PDF参考图</small></div>';return}
+  body.innerHTML='<div class="pm-grid">'+maps.map(pm=>{const url=URL.createObjectURL(pm.blob);return '<div class="pm-card"><div class="pm-name">'+esc(pm.name)+' · '+new Date(pm.updatedAt).toLocaleDateString()+'</div><iframe src="'+url+'" width="100%" height="400px" style="border:none;background:#fff"></iframe><div class="pm-actions"><button onclick="window.open(\''+url+'\',\'_blank\')">🔗 新标签打开</button><button onclick="delPointMap(\''+pm.id+'\')" style="color:var(--danger)">🗑️ 删除</button></div></div>'}).join('')+'</div>';
+}
+async function uploadPointMapPDF(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.pdf,application/pdf';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const pm={id:uid(),store:settings.currentStore,name:f.name,blob:new Blob([await f.arrayBuffer()],{type:f.type}),type:f.type,updatedAt:Date.now()};await DB.addPointMap(pm);toast('点位图已保存');renderPointMaps()};inp.click();
+}
+async function delPointMap(id){await DB.delPointMap(id);renderPointMaps()}
+
+// ============= BATCH SELECTION =============
+function updateBatchBar(){const bar=$('#batchBar');if(batchSelection.size>0){bar.classList.add('active');$('#batchInfo').textContent='已选 '+batchSelection.size+' 条'}else bar.classList.remove('active')}
+function toggleSelect(id){if(batchSelection.has(id))batchSelection.delete(id);else batchSelection.add(id);renderDuojing();updateBatchBar()}
+function batchSelectAll(){currentDuojingRecords.forEach(r=>batchSelection.add(r.id));renderDuojing();updateBatchBar()}
+function batchCancel(){batchSelection.clear();renderDuojing();updateBatchBar()}
+async function batchDelete(){if(!batchSelection.size){toast('请先选择');return}if(!confirm('确定删除选中的 '+batchSelection.size+' 条记录？'))return;const ids=Array.from(batchSelection);for(const id of ids)await DB.deleteRecord(id);batchSelection.clear();updateBatchBar();renderDuojing();toast('已删除 '+ids.length+' 条')}
+
+// ============= EXCEL TEMPLATE IMPORT =============
+async function importTemplateExcel(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.xls';
+  inp.onchange=async()=>{const file=inp.files[0];if(!file)return;try{const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});if(!rows||rows.length<2){toast('模板数据为空');return}
+    const header=rows[0];const ci={};header.forEach((c,i)=>{ci[String(c).replace(/\n/g,'').trim()]=i});
+    const getVal=(r,n)=>{let idx=ci[n];if(idx==null){const k=Object.keys(ci).find(k=>k.indexOf(n)>=0);if(k)idx=ci[k]}return idx!=null?String(r[idx]||''):''};
+    const getDate=(r,n)=>{let idx=ci[n];if(idx==null){const k=Object.keys(ci).find(k=>k.indexOf(n)>=0);if(k)idx=ci[k]}return idx!=null?parseExcelDate(r[idx]):''};
+    const existing=await getStoreRecords('duojing');for(const rec of existing){if(rec.imported)await DB.deleteRecord(rec.id)}
+    let count=0;
+    for(let i=1;i<rows.length;i++){const r=rows[i];if(!r||!r.some(c=>c!==''))continue;
+      await DB.addRecord({id:uid(),module:'duojing',imported:true,store:settings.currentStore,inspector:settings.inspector,status:'正常',
+        data:{patrolDate:getDate(r,'拍摄日期')||'',brand:getVal(r,'品牌/事项')||getVal(r,'品牌')||'',location:getVal(r,'位置')||'',type:getVal(r,'类型')||'其他',area:getVal(r,'面积')||getVal(r,'面积（㎡）')||'',startDate:getDate(r,'开始日期')||'',endDate:getDate(r,'结束日期')||'',flowNo:getVal(r,'流程编号')||'',hasApproval:getVal(r,'是否有审批')||'',approvalReasonable:getVal(r,'审批')||'',matchApproval:getVal(r,'相符')||'',fireSafe:getVal(r,'消防')||'',imageBad:getVal(r,'形象差')||'',imageInconsistent:getVal(r,'不一致')||'',multiSale:getVal(r,'多特卖')||'',otherIssue:getVal(r,'其他问题')||'',desc:getVal(r,'问题描述')||''},
+        photos:[],createdAt:Date.now(),updatedAt:Date.now()});count++}
+    toast('成功导入 '+count+' 条');renderDuojing()}catch(e){toast('导入失败：'+e.message)}};inp.click();
+}
+
+// ============= ACTIVITY =============
+async function renderActivity(){
+  const all=await getStoreRecords('activity');const counts={};ACTIVITY_STATUSES.forEach(s=>counts[s]=0);all.forEach(r=>{counts[r.status]=(counts[r.status]||0)+1});
+  $('#activityStats').innerHTML='<div class="stat-item"><div class="stat-num">'+all.length+'</div><div class="stat-label">总计</div></div>'+ACTIVITY_STATUSES.map(s=>'<div class="stat-item"><div class="stat-num" style="color:'+STATUS_COLORS[s]+'">'+counts[s]+'</div><div class="stat-label">'+s+'</div></div>').join('');
+  renderActivityList(all);
+}
+function applyActivityFilter(){activitySearchQ=$('#activitySearch').value.trim().toLowerCase();renderActivity();}
+async function renderActivityList(all){
+  all||(all=await getStoreRecords('activity'));all.sort((a,b)=>b.createdAt-a.createdAt);let recs=all;if(activitySearchQ)recs=all.filter(r=>r.data.name.toLowerCase().includes(activitySearchQ));
+  const list=$('#activityList');if(!recs.length){list.innerHTML='<div class="empty-state"><div class="icon">🎪</div><div>'+(activitySearchQ?'没有匹配':'还没有活动验收记录，点下方按钮新增')+'</div></div>';return}
+  list.innerHTML=recs.map(r=>{const d=r.data||{},items=Array.isArray(d.items)?d.items:[];return '<div class="rec-card" onclick="openActivityForm(\''+r.id+'\')"><div class="card-actions"><button title="删除" onclick="event.stopPropagation();delRec(\''+r.id+'\')" style="color:var(--danger)">🗑️</button></div><span class="status-badge" style="background:'+STATUS_COLORS[r.status]+'">'+r.status+'</span><div class="rec-title">'+(d.name||'未填')+'</div><div class="rec-meta">📍'+(d.location||'')+'  档期：'+(d.period||'')+'</div>'+(items.length?'<div style="margin-top:6px">'+items.map(t=>'<span class="chip on" style="font-size:11px;padding:3px 8px">'+t+'</span>').join(' ')+'</div>':'')+(d.conclusion?'<div style="margin-top:6px;font-size:12px;color:var(--sub)">'+d.conclusion+'</div>':'')+'</div>'}).join('');
+}
+async function openActivityForm(id){
+  formModule='activity';const rec=id?await DB.get('records',id):null;editingRecId=rec?rec.id:null;draftPhotos=[];$('#formTitle').textContent=rec?'编辑活动验收':'新增活动验收';
+  const d=rec?rec.data||{}:{};const items=d.items||[];
+  let html='<div class="form-group"><label>活动名称 *</label><input type="text" id="fv-name" value="'+esc(d.name||'')+'"></div>'+'<div class="form-group"><label>档期</label><input type="text" id="fv-period" value="'+esc(d.period||'')+'" placeholder="例如：6月15日-6月30日"></div>'+'<div class="form-group"><label>地点</label><input type="text" id="fv-loc" value="'+esc(d.location||'')+'"></div>'+'<div class="form-group"><label>验收项（可多选）</label><div class="chips" id="fv-items">'+ACTIVITY_CHECK.map(t=>'<span class="chip'+(items.includes(t)?' on':'')+'" onclick="this.classList.toggle(\'on\')">'+t+'</span>').join('')+'</div></div>'+'<div class="form-group"><label>验收结论</label><textarea id="fv-conclusion">'+esc(d.conclusion||'')+'</textarea></div>'+'<div class="form-group"><label>状态</label><select id="fv-status">'+ACTIVITY_STATUSES.map(s=>'<option value="'+s+'"'+(rec&&rec.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div>'+'<div class="form-group"><label>验收人</label><input type="text" id="fv-inspector" value="'+esc(settings.inspector||'')+'" placeholder="验收人姓名"></div>'+'<div class="form-group"><label>现场照片</label><div class="photo-zone" onclick="openPhotoMenu()">📷 点击拍照 / 相册选择</div><div class="photo-previews" id="photoPreviews"></div></div>';
+  $('#formBody').innerHTML=html;
+  if(rec&&rec.photos&&rec.photos.length){DB.getPhotos(rec.photos).then(ps=>{ps.forEach(p=>{const url=p.b64?('data:image/jpeg;base64,'+p.b64):URL.createObjectURL(p.blob);draftPhotos.push({id:p.id,blob:p.blob,url,b64:p.b64})});renderPhotoPreviews()})}
+  $('#formSave').onclick=saveActivityForm;showModal();
+}
+async function saveActivityForm(){
+  const name=$('#fv-name').value;if(!name){toast('请填写活动名称');return}
+  const items=Array.from($$('#fv-items .chip.on')).map(c=>c.textContent);
+  const data={name,period:$('#fv-period').value,location:$('#fv-loc').value,items,conclusion:$('#fv-conclusion').value};
+  const status=$('#fv-status').value,inspector=$('#fv-inspector').value;
+  if(inspector&&inspector!==settings.inspector){settings.inspector=inspector;saveSettings()}
+  for(const dp of draftPhotos){if(!dp.id){dp.id=uid();await DB.addPhoto({id:dp.id,blob:dp.blob,b64:dp.b64,type:'image/jpeg',name:'photo.jpg'})}}
+  const rec={id:editingRecId||uid(),module:'activity',store:settings.currentStore,inspector:inspector||settings.inspector,status,data,photos:draftPhotos.map(p=>p.id),createdAt:editingRecId?undefined:Date.now(),updatedAt:Date.now()};if(editingRecId)delete rec.createdAt;
+  await DB.addRecord(rec);hideModal();toast('已保存');renderActivity();
+}
+
+// ============= DELETE =============
+async function delRec(id){if(!confirm('确定删除这条记录？'))return;await DB.deleteRecord(id);currentTab==='duojing'?renderDuojing():renderActivity()}
+
+// ============= MINE PAGE =============
+function renderMine(){
+  const content=$('#mineContent');
+  content.innerHTML='<div class="card-block"><h3>门店与巡检人</h3>'+
+    '<div class="row-line"><span>当前门店</span><span class="val" onclick="showStorePicker()">'+settings.currentStore+' ▶</span></div>'+
+    '<div class="row-line"><span>巡检人/验收人</span><span class="val" onclick="editInspector()">'+(settings.inspector||'点击填写')+' ▶</span></div>'+
+    '<button class="exp-btn" onclick="manageStores()"><b>📋 门店管理</b>（新增/删除门店）</button></div>'+
+
+    '<div class="card-block"><h3>数据导出（当前门店：'+settings.currentStore+'）</h3>'+
+    '<button class="exp-btn" onclick="exportDuojingExcel()"><b>📊 多经巡场 → Excel</b></button>'+
+    '<button class="exp-btn" onclick="exportPhotosZip()"><b>📁 多经巡场 → 照片ZIP</b></button>'+
+    '<button class="exp-btn" onclick="exportActivityExcel()"><b>🎪 活动验收 → Excel</b></button>'+
+    '<button class="exp-btn" onclick="exportActivityPhotosZip()"><b>🖼️ 活动验收 → 照片ZIP</b></button>'+
+    '<button class="exp-btn" onclick="exportPointMapsZip()"><b>📍 点位图 → ZIP</b></button></div>'+
+
+    '<div class="card-block"><h3>备份与恢复</h3>'+
+    '<button class="exp-btn" onclick="exportBackup()">📤 导出完整备份(JSON)</button>'+
+    '<button class="exp-btn" onclick="importBackup()">📥 导入备份(JSON)</button>'+
+    '<button class="btn-danger" style="margin-top:10px" onclick="resetStore()">⚠ 清空当前门店数据</button></div>'+
+
+    '<div class="card-block"><h3>安装到桌面（像App一样用）</h3>'+
+    '<div class="guide-step"><b>iPhone：</b>Safari打开 → 分享 → 「添加到主屏幕」</div>'+
+    '<div class="guide-step"><b>安卓：</b>Chrome打开 → 右上⋮ → 「安装应用」</div>'+
+    '<div class="guide-step">安装后数据存在本机，<b>清缓存不丢</b>；换手机先导出备份再导入。</div>'+
+    (deferredPrompt?'<button class="btn-primary" style="margin-top:8px" onclick="installApp()">📲 一键安装到桌面</button>':'')+'</div>'+
+
+    '<div class="card-block"><h3>关于</h3><div style="font-size:12px;color:var(--sub)">杉杉奥莱内控巡场工作台 v4.2<br>多经巡场 / 活动验收 / 点位图参考<br>单店工作台，门店数据独立存储<br>支持巡场模板导入、备份恢复、安装桌面</div></div>';
+}
+async function editInspector(){const v=prompt('输入巡检人/验收人姓名：',settings.inspector);if(v==null)return;settings.inspector=v.trim();await saveSettings();renderMine()}
+async function manageStores(){
+  const list=settings.stores.map((s,i)=>(i+1)+'. '+s+(s===settings.currentStore?' ←当前':'')).join('\n');
+  const v=prompt('门店列表（每行一个，可修改后保存）：',list);if(v==null)return;
+  const arr=v.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/^\d+\.\s*/,''));if(!arr.length)return;
+  settings.stores=arr;if(settings.stores.indexOf(settings.currentStore)<0)settings.currentStore=settings.stores[0];
+  await saveSettings();renderMine();renderDuojing();renderActivity();toast('门店已更新');
+}
+
+// ============= EXPORT =============
+async function exportDuojingExcel(){
+  await ensureXLSX();if(typeof XLSX==='undefined'){toast('Excel库加载失败，请检查网络');return}
+  const all=await getStoreRecords('duojing');if(!all.length){toast('没有巡场记录');return}
+  const headers=['序号','流程编号','拍摄日期','类型','品牌/事项','位置','面积（㎡）','开始日期','结束日期','是否有审批','审批或流程是否合理','实际经营是否与审批相符','是否影响消防','是否形象差','是否与审批形象不一致','是否同一品牌多个特卖','是否存在其他问题','问题描述','照片命名','巡检人'];
+  const data=[headers];all.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  all.forEach((r,i)=>{const d=r.data||{};data.push([i+1,d.flowNo||'',d.patrolDate||'',d.type||'',d.brand||'',d.location||'',d.area||'',d.startDate||'',d.endDate||'',d.hasApproval||'',d.approvalReasonable||'',d.matchApproval||'',d.fireSafe||'',d.imageBad||'',d.imageInconsistent||'',d.multiSale||'',d.otherIssue||'',d.desc||'',genPhotoName(r),r.inspector||''])});
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=headers.map(()=>({wch:18}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'多经巡场');XLSX.writeFile(wb,'多经巡场_'+settings.currentStore+'_'+dateISO(new Date())+'.xlsx');toast('Excel导出成功');
+}
+async function exportActivityExcel(){
+  await ensureXLSX();
+  const all=await getStoreRecords('activity');if(!all.length){toast('没有活动验收记录');return}
+  const data=[['序号','活动名称','档期','地点','验收项','验收结论','状态','验收人','创建时间']];all.sort((a,b)=>b.createdAt-a.createdAt);
+  all.forEach((r,i)=>{const d=r.data||{};data.push([i+1,d.name||'',d.period||'',d.location||'',(d.items||[]).join('、'),d.conclusion||'',r.status,r.inspector||'',new Date(r.createdAt).toLocaleString()])});
+  const ws=XLSX.utils.aoa_to_sheet(data);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'活动验收');XLSX.writeFile(wb,'活动验收_'+settings.currentStore+'.xlsx');toast('Excel导出成功');
+}
+async function exportPhotosZip(){
+  await ensureJSZip();
+  const all=await getStoreRecords('duojing');const hp=all.filter(r=>r.photos&&r.photos.length);if(!hp.length){toast('没有照片可导出');return}
+  const zip=new JSZip();
+  for(const r of hp){const ps=await DB.getPhotos(r.photos);const d=r.data||{},dateFolder=d.patrolDate||'未填日期',typeFolder=d.type||'未分类',nameFolder=safeName(genPhotoName(r));
+    for(let i=0;i<ps.length;i++){const p=ps[i];const fname='照片'+(i+1)+'.jpg';
+      if(p.b64){zip.file(dateFolder+'/'+typeFolder+'/'+nameFolder+'/'+fname,p.b64,{base64:true})}
+      else if(p.blob){zip.file(dateFolder+'/'+typeFolder+'/'+nameFolder+'/'+fname,await p.blob.arrayBuffer())}
+    }}
+  const blob=await zip.generateAsync({type:'blob'});downloadFile(blob,'巡场照片_'+settings.currentStore+'_'+dateISO(new Date())+'.zip');toast('照片ZIP导出成功');
+}
+async function exportActivityPhotosZip(){
+  await ensureJSZip();
+  const all=await getStoreRecords('activity');const hp=all.filter(r=>r.photos&&r.photos.length);if(!hp.length){toast('没有活动照片可导出');return}
+  const zip=new JSZip();
+  for(const r of hp){const ps=await DB.getPhotos(r.photos);const d=r.data||{},items=(d.items||[]).join('、'),folder=safeName(d.name)+(d.period?'-'+safeName(d.period):'')+(items?'-'+safeName(items):'');
+    for(let i=0;i<ps.length;i++){const p=ps[i];const fname='照片'+(i+1)+'.jpg';
+      if(p.b64){zip.file(folder+'/'+fname,p.b64,{base64:true})}
+      else if(p.blob){zip.file(folder+'/'+fname,await p.blob.arrayBuffer())}
+    }}
+  const blob=await zip.generateAsync({type:'blob'});downloadFile(blob,'活动照片_'+settings.currentStore+'_'+dateISO(new Date())+'.zip');toast('活动照片ZIP导出成功');
+}
+async function exportPointMapsZip(){
+  await ensureJSZip();
+  const all=await DB.getPointMaps();const maps=all.filter(m=>m.store===settings.currentStore);if(!maps.length){toast('没有点位图可导出');return}
+  const zip=new JSZip();for(const pm of maps)zip.file(pm.name,pm.blob);
+  const blob=await zip.generateAsync({type:'blob'});downloadFile(blob,'点位图_'+settings.currentStore+'_'+dateISO(new Date())+'.zip');toast('点位图ZIP导出成功');
+}
+function downloadFile(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},5000)}
+async function exportBackup(){
+  const [records,photos,kv,pointMaps]=await Promise.all([DB.allRecords(),DB.getAll('photos'),DB.getAll('kv'),DB.getPointMaps()]);
+  const blob=new Blob([JSON.stringify({records,photos,kv,pointMaps,ts:Date.now(),v:2},null,2)],{type:'application/json'});
+  downloadFile(blob,'奥莱内控备份_'+dateISO(new Date())+'.json');toast('备份已导出');
+}
+async function importBackup(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=async()=>{const file=inp.files[0];if(!file)return;try{const data=JSON.parse(await file.text());
+    let rc=0,pc=0;
+    if(data.photos)for(const p of data.photos){await DB.put('photos',p);pc++}
+    if(data.records)for(const r of data.records){await DB.put('records',r);rc++}
+    if(data.kv)for(const k of data.kv)await DB.put('kv',k);
+    if(data.pointMaps)for(const pm of data.pointMaps)await DB.put('pointMaps',pm);
+    await loadSettings();
+    toast('已导入 '+rc+' 条记录, '+pc+' 张照片');
+    switchTab('duojing');renderDuojing();renderActivity();renderMine();
+  }catch(e){toast('导入失败：'+e.message);console.error(e)}};inp.click();
+}
+async function resetStore(){if(!confirm('确定清空【'+settings.currentStore+'】的全部数据？此操作不可恢复。'))return;
+  const all=await getStoreRecords('duojing');const all2=await getStoreRecords('activity');const combined=[...all,...all2];
+  for(const r of combined)await DB.deleteRecord(r.id);
+  const allMaps=await DB.getPointMaps();for(const m of allMaps){if(m.store===settings.currentStore)await DB.delPointMap(m.id)}
+  toast('已清空 '+settings.currentStore);renderDuojing();renderActivity();
+}
+
+// ============= PWA =============
+function installApp(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;$('#btnInstall').hidden=true})}}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#btnInstall').hidden=false});
+
+// ============= INIT =============
+document.addEventListener('DOMContentLoaded',async function(){
+  try{await openDB()}catch(e){console.error('DB open failed',e)}
+  try{await loadSettings()}catch(e){console.error('Settings load failed',e)}
+  try{renderDuojing()}catch(e){console.error('Duojing render failed',e)}
+  try{renderActivity()}catch(e){console.error('Activity render failed',e)}
+  try{renderMine()}catch(e){console.error('Mine render failed',e)}
+});
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(e => console.error('SW 注册失败', e));
+}
+</script>
+</body>
+</html>

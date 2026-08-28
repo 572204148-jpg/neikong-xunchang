@@ -97,9 +97,6 @@ header .btn-install{background:rgba(255,255,255,.25);color:#fff;border:1px solid
 .date-header.collapsed .arrow{transform:rotate(-90deg)}
 .date-group.collapsed .record-card,.date-group.collapsed .rec-card{display:none}
 .date-header .count{font-size:12px;font-weight:500;color:var(--sub);margin-left:6px;background:#f3f4f6;padding:1px 7px;border-radius:10px}
-.date-header .date-header-right{display:flex;align-items:center;gap:10px}
-.date-header .date-export-btn{background:var(--ok);color:#fff;border:none;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.4;-webkit-tap-highlight-color:transparent}
-.date-header .date-export-btn:active{opacity:.75}
 .search-wrap{padding:10px 16px;background:var(--card);border-bottom:1px solid var(--border)}
 .search-wrap input{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:#f9fafb;-webkit-appearance:none;transition:all .15s}
 .search-wrap input:focus{outline:none;border-color:var(--pri);background:#fff}
@@ -430,7 +427,7 @@ async function renderDuojingList(all){
   const groups={};recs.forEach(r=>{const d=r.data.patrolDate?fmtDate(r.data.patrolDate):fmtDate(r.createdAt);if(!groups[d])groups[d]=[];groups[d].push(r)});
   let html='';Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(d=>{
     const isCollapsed=collapsedDates.has(d);
-    html+='<div class="date-header'+(isCollapsed?' collapsed':'')+'" onclick="toggleDuojingDate(\''+d.replace(/'/g,"\\'")+'\')"><span>📅 '+d+'<span class="count">('+groups[d].length+'条)</span></span><span class="date-header-right"><button class="date-export-btn" title="导出本巡查日" onclick="event.stopPropagation();openDateExport(\''+d.replace(/'/g,"\\'")+'\')">📤 导出</button><span class="arrow">▼</span></span></div><div class="date-group'+(isCollapsed?' collapsed':'')+'">';
+    html+='<div class="date-header'+(isCollapsed?' collapsed':'')+'" onclick="toggleDuojingDate(\''+d.replace(/'/g,"\\'")+'\')"><span>📅 '+d+'<span class="count">('+groups[d].length+'条)</span></span><span class="arrow">▼</span></div><div class="date-group'+(isCollapsed?' collapsed':'')+'">';
     groups[d].forEach(r=>{const d=r.data||{},issueTags=[];
       if(d.fireSafe==='是')issueTags.push('消防');if(d.imageBad==='是')issueTags.push('形象差');if(d.imageInconsistent==='是')issueTags.push('形象不一致');if(d.multiSale==='是')issueTags.push('多特卖');if(d.hasApproval==='否')issueTags.push('无审批');
       const tp=d.type||'特卖',typeCls='type-'+tp.replace(/\s/g,''),selected=batchSelection.has(r.id)?' selected':'';
@@ -632,18 +629,36 @@ async function exportDuojingBundle(){
   if(typeof JSZip==='undefined'){toast('压缩库加载失败');return}
   const all=await getStoreRecords('duojing');
   if(!all.length){toast('没有多经巡场记录');return}
+  const dateOf=r=>{const d=(r.data&&r.data.patrolDate)?fmtDate(r.data.patrolDate):fmtDate(r.createdAt);return d};
+  const dates=[...new Set(all.map(dateOf))].sort((a,b)=>b.localeCompare(a));
+  const menu=docSheet('选择导出日期（可多选）',
+    '<div style="max-height:50vh;overflow-y:auto;margin-bottom:12px">'+
+    dates.map(d=>'<label style="display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--border);font-size:14px"><input type="checkbox" value="'+d+'" style="width:18px;height:18px;accent-color:var(--pri)">📅 '+d+'<span style="margin-left:auto;font-size:12px;color:var(--sub)">'+all.filter(r=>dateOf(r)===d).length+'条</span></label>').join('')+
+    '</div>'+
+    '<button class="btn-primary" style="display:block;width:100%" data-dzb="go">📦 导出选中日期</button>'+
+    '<button class="btn-secondary" style="margin-top:10px;display:block;width:100%" data-dzb="cancel">取消</button>');
+  menu.querySelector('[data-dzb="go"]').onclick=()=>{
+    const sels=[...menu.querySelectorAll('input[type="checkbox"]:checked')].map(i=>i.value);
+    if(!sels.length){toast('请先勾选至少一个日期');return}
+    menu.remove();_doDuojingBundle(all,sels,dateOf);
+  };
+  menu.querySelector('[data-dzb="cancel"]').onclick=()=>menu.remove();
+}
+async function _doDuojingBundle(all,selDates,dateOf){
+  const recs=all.filter(r=>selDates.indexOf(dateOf(r))>=0);
+  if(!recs.length){toast('所选日期没有记录');return}
   toast('正在打包多经巡场...');
   const zip=new JSZip();
   // Excel 部分
   const headers=['序号','流程编号','拍摄日期','类型','品牌/事项','位置','面积（㎡）','开始日期','结束日期','是否有审批','审批或流程是否合理','实际经营是否与审批相符','是否影响消防','是否形象差','是否与审批形象不一致','是否同一品牌多个特卖','是否存在其他问题','问题描述','照片命名','巡检人'];
-  const data=[headers];all.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  all.forEach((r,i)=>{const d=r.data||{};data.push([i+1,d.flowNo||'',d.patrolDate||'',d.type||'',d.brand||'',d.location||'',d.area||'',d.startDate||'',d.endDate||'',d.hasApproval||'',d.approvalReasonable||'',d.matchApproval||'',d.fireSafe||'',d.imageBad||'',d.imageInconsistent||'',d.multiSale||'',d.otherIssue||'',d.desc||'',genPhotoName(r),r.inspector||''])});
+  const data=[headers];recs.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  recs.forEach((r,i)=>{const d=r.data||{};data.push([i+1,d.flowNo||'',d.patrolDate||'',d.type||'',d.brand||'',d.location||'',d.area||'',d.startDate||'',d.endDate||'',d.hasApproval||'',d.approvalReasonable||'',d.matchApproval||'',d.fireSafe||'',d.imageBad||'',d.imageInconsistent||'',d.multiSale||'',d.otherIssue||'',d.desc||'',genPhotoName(r),r.inspector||''])});
   const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=headers.map(()=>({wch:18}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'多经巡场');
   const xlsxBuf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
   zip.file('多经巡场.xlsx',xlsxBuf);
   // 照片部分
-  const hp=all.filter(r=>r.photos&&r.photos.length);
+  const hp=recs.filter(r=>r.photos&&r.photos.length);
   const photoFolder=zip.folder('照片');
   for(const r of hp){const ps=await DB.getPhotos(r.photos);const d=r.data||{},dateFolder=d.patrolDate||'未填日期',typeFolder=d.type||'未分类',nameFolder=safeName(genPhotoName(r));
     for(let i=0;i<ps.length;i++){const p=ps[i];const fname='照片'+(i+1)+'.jpg';
@@ -651,8 +666,8 @@ async function exportDuojingBundle(){
       else if(p.blob) photoFolder.file(dateFolder+'/'+typeFolder+'/'+nameFolder+'/'+fname,await p.blob.arrayBuffer());
     }}
   const blob=await zip.generateAsync({type:'blob'});
-  downloadFile(blob,'多经巡场_'+settings.currentStore+'_'+dateISO(new Date())+'.zip');
-  toast('多经巡场 ZIP 导出成功（含 '+all.length+' 条记录，'+hp.length+' 条带照片）');
+  downloadFile(blob,'多经巡场_'+settings.currentStore+'_'+(selDates.length===1?selDates[0].replace(/\//g,'-'):'多日期')+'_'+dateISO(new Date())+'.zip');
+  toast('多经巡场 ZIP 导出成功（'+recs.length+' 条记录，'+hp.length+' 条带照片）');
 }
 
 async function exportActivityBundle(){
@@ -661,16 +676,34 @@ async function exportActivityBundle(){
   if(typeof JSZip==='undefined'){toast('压缩库加载失败');return}
   const all=await getStoreRecords('activity');
   if(!all.length){toast('没有活动验收记录');return}
+  const dateOf=r=>fmtDate(r.createdAt);
+  const dates=[...new Set(all.map(dateOf))].sort((a,b)=>b.localeCompare(a));
+  const menu=docSheet('选择导出日期（可多选）',
+    '<div style="max-height:50vh;overflow-y:auto;margin-bottom:12px">'+
+    dates.map(d=>'<label style="display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--border);font-size:14px"><input type="checkbox" value="'+d+'" style="width:18px;height:18px;accent-color:var(--pri)">📅 '+d+'<span style="margin-left:auto;font-size:12px;color:var(--sub)">'+all.filter(r=>dateOf(r)===d).length+'条</span></label>').join('')+
+    '</div>'+
+    '<button class="btn-primary" style="display:block;width:100%" data-azb="go">📦 导出选中日期</button>'+
+    '<button class="btn-secondary" style="margin-top:10px;display:block;width:100%" data-azb="cancel">取消</button>');
+  menu.querySelector('[data-azb="go"]').onclick=()=>{
+    const sels=[...menu.querySelectorAll('input[type="checkbox"]:checked')].map(i=>i.value);
+    if(!sels.length){toast('请先勾选至少一个日期');return}
+    menu.remove();_doActivityBundle(all,sels,dateOf);
+  };
+  menu.querySelector('[data-azb="cancel"]').onclick=()=>menu.remove();
+}
+async function _doActivityBundle(all,selDates,dateOf){
+  const recs=all.filter(r=>selDates.indexOf(dateOf(r))>=0);
+  if(!recs.length){toast('所选日期没有记录');return}
   toast('正在打包活动验收...');
   const zip=new JSZip();
   // Excel 部分
-  const data=[['序号','活动名称','档期','地点','验收项','验收结论','状态','验收人','创建时间']];all.sort((a,b)=>b.createdAt-a.createdAt);
-  all.forEach((r,i)=>{const d=r.data||{};data.push([i+1,d.name||'',d.period||'',d.location||'',(d.items||[]).join('、'),d.conclusion||'',r.status,r.inspector||'',new Date(r.createdAt).toLocaleString()])});
+  const data=[['序号','活动名称','档期','地点','验收项','验收结论','状态','验收人','创建时间']];recs.sort((a,b)=>b.createdAt-a.createdAt);
+  recs.forEach((r,i)=>{const d=r.data||{};data.push([i+1,d.name||'',d.period||'',d.location||'',(d.items||[]).join('、'),d.conclusion||'',r.status,r.inspector||'',new Date(r.createdAt).toLocaleString()])});
   const ws=XLSX.utils.aoa_to_sheet(data);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'活动验收');
   const xlsxBuf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
   zip.file('活动验收.xlsx',xlsxBuf);
   // 照片部分
-  const hp=all.filter(r=>r.photos&&r.photos.length);
+  const hp=recs.filter(r=>r.photos&&r.photos.length);
   const photoFolder=zip.folder('照片');
   for(const r of hp){const ps=await DB.getPhotos(r.photos);const d=r.data||{},items=(d.items||[]).join('、'),folder=safeName(d.name)+(d.period?'-'+safeName(d.period):'')+(items?'-'+safeName(items):'');
     for(let i=0;i<ps.length;i++){const p=ps[i];const fname='照片'+(i+1)+'.jpg';
@@ -678,8 +711,8 @@ async function exportActivityBundle(){
       else if(p.blob) photoFolder.file(folder+'/'+fname,await p.blob.arrayBuffer());
     }}
   const blob=await zip.generateAsync({type:'blob'});
-  downloadFile(blob,'活动验收_'+settings.currentStore+'_'+dateISO(new Date())+'.zip');
-  toast('活动验收 ZIP 导出成功（含 '+all.length+' 条记录，'+hp.length+' 条带照片）');
+  downloadFile(blob,'活动验收_'+settings.currentStore+'_'+(selDates.length===1?selDates[0].replace(/\//g,'-'):'多日期')+'_'+dateISO(new Date())+'.zip');
+  toast('活动验收 ZIP 导出成功（'+recs.length+' 条记录，'+hp.length+' 条带照片）');
 }
 
 async function exportPointMapsZip(){
@@ -743,59 +776,6 @@ async function exportSingleActivityPhotosZip(id){
     else if(p.blob) zip.file(folder+'/'+fname, await p.blob.arrayBuffer());
   }
   const blob=await zip.generateAsync({type:'blob'}); downloadFile(blob, safeName(d.name||'活动')+'_照片.zip'); toast('照片 ZIP 导出成功');
-}
-
-// ============= 按巡查日期批量导出 =============
-function openDateExport(date){
-  const menu = docSheet('导出 '+date+' 巡查',
-    '<button class="btn-primary" style="margin-bottom:10px;display:block;width:100%" data-dex="xlsx">📊 导出本巡查日 Excel</button>'+
-    '<button class="btn-primary" style="margin-bottom:10px;display:block;width:100%;background:var(--ok)" data-dex="zip">📁 导出本巡查日照片 ZIP</button>'+
-    '<button class="btn-secondary" style="display:block;width:100%" data-dex="cancel">取消</button>');
-  menu.querySelector('[data-dex="xlsx"]').onclick = ()=>{menu.remove();exportDateDuojingExcel(date)};
-  menu.querySelector('[data-dex="zip"]').onclick  = ()=>{menu.remove();exportDateDuojingPhotosZip(date)};
-  menu.querySelector('[data-dex="cancel"]').onclick = ()=>menu.remove();
-}
-async function _filterRecsByDate(date){
-  const all = await getStoreRecords('duojing');
-  return all.filter(r=>{
-    const d = (r.data&&r.data.patrolDate)?fmtDate(r.data.patrolDate):fmtDate(r.createdAt);
-    return d===date;
-  });
-}
-async function exportDateDuojingExcel(date){
-  await ensureXLSX(); if(typeof XLSX==='undefined'){toast('Excel 库加载失败，请检查网络');return}
-  const recs = await _filterRecsByDate(date);
-  if(!recs.length){toast('该日期无记录');return}
-  const headers=['序号','流程编号','拍摄日期','类型','品牌/事项','位置','面积（㎡）','开始日期','结束日期','是否有审批','审批或流程是否合理','实际经营是否与审批相符','是否影响消防','是否形象差','是否与审批形象不一致','是否同一品牌多个特卖','是否存在其他问题','问题描述','照片命名','巡检人'];
-  const data=[headers];
-  recs.forEach((r,i)=>{
-    const d=r.data||{};
-    data.push([i+1, d.flowNo||'', d.patrolDate||'', d.type||'', d.brand||'', d.location||'', d.area||'', d.startDate||'', d.endDate||'', d.hasApproval||'', d.approvalReasonable||'', d.matchApproval||'', d.fireSafe||'', d.imageBad||'', d.imageInconsistent||'', d.multiSale||'', d.otherIssue||'', d.desc||'', genPhotoName(r), r.inspector||'']);
-  });
-  const ws=XLSX.utils.aoa_to_sheet(data); ws['!cols']=headers.map(()=>({wch:18}));
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'多经巡场');
-  const fname = safeName(date)+'_'+safeName(settings.currentStore)+'_巡场.xlsx';
-  XLSX.writeFile(wb, fname); toast('Excel 导出成功（'+recs.length+' 条）');
-}
-async function exportDateDuojingPhotosZip(date){
-  await ensureJSZip(); if(typeof JSZip==='undefined'){toast('压缩库加载失败，请检查网络');return}
-  const recs = await _filterRecsByDate(date);
-  const hp = recs.filter(r=>r.photos&&r.photos.length);
-  if(!hp.length){toast('该日期没有照片可导出');return}
-  const zip=new JSZip();
-  const dateFolder = safeName(date)+'_'+safeName(settings.currentStore);
-  for(const r of hp){
-    const ps = await DB.getPhotos(r.photos);
-    const nameFolder = safeName(genPhotoName(r));
-    for(let i=0;i<ps.length;i++){
-      const p=ps[i]; const fname='照片'+(i+1)+'.jpg';
-      if(p.b64) zip.file(dateFolder+'/'+nameFolder+'/'+fname, p.b64, {base64:true});
-      else if(p.blob) zip.file(dateFolder+'/'+nameFolder+'/'+fname, await p.blob.arrayBuffer());
-    }
-  }
-  const blob=await zip.generateAsync({type:'blob'});
-  downloadFile(blob, safeName(date)+'_'+safeName(settings.currentStore)+'_巡场照片.zip');
-  toast('照片 ZIP 导出成功（'+hp.length+' 条记录）');
 }
 async function exportBackup(){
   const [records,photos,kv,pointMaps]=await Promise.all([DB.allRecords(),DB.getAll('photos'),DB.getAll('kv'),DB.getPointMaps()]);
